@@ -10,8 +10,8 @@ class Shuttlecock {
     // Physical state
     this.position = new THREE.Vector3(0, 1.8, 4.0);
     this.velocity = new THREE.Vector3(0, 0, 0);
-    this.gravity = -13.8;         // Realistic badminton vertical acceleration
-    this.dragCoeff = 0.12;        // Aerodynamic feather drag coefficient
+    this.gravity = -11.0;         // Badminton vertical acceleration (slightly reduced for playability)
+    this.dragCoeff = 0.018;       // Aerodynamic feather drag (0.12 was 9× too high — caused every shot to hit net)
     this.netHeight = 1.55;        // BWF Net Height
 
     this.active = false;
@@ -104,10 +104,10 @@ class Shuttlecock {
 
     if (serverSide === 'player') {
       this.position.set(0.8, 1.15, 4.6);
-      this.calculateSafeTrajectory('player', 'serve', targetX, targetZ || -5.2, 12.5, 2.4);
+      this.calculateSafeTrajectory('player', 'serve', targetX, targetZ || -5.0, 10.0, 2.8);
     } else {
       this.position.set(-0.8, 1.15, -4.6);
-      this.calculateSafeTrajectory('ai', 'serve', targetX, targetZ || 5.2, 12.5, 2.4);
+      this.calculateSafeTrajectory('ai', 'serve', targetX, targetZ || 5.0, 10.0, 2.8);
     }
 
     this.updateSpeedMetrics();
@@ -131,41 +131,41 @@ class Shuttlecock {
       case 'smash':
         // If contact height is high, execute steep downward strike; otherwise, crisp flat attacking drive
         if (this.position.y >= 2.0) {
-          horizSpeed = (24 + Math.random() * 4) * power;
-          targetZ = isPlayer ? -3.8 : 3.8;
-          desiredPeakHeight = 1.68; // Just clears top net tape
+          horizSpeed = (18 + Math.random() * 4) * power;
+          targetZ = isPlayer ? -4.5 : 4.5;
+          desiredPeakHeight = 2.0; // Enough height to sail over net
         } else {
           // Low floater -> fast attacking drive
           this.shotType = 'drive';
-          horizSpeed = 19.0 * power;
-          targetZ = isPlayer ? -4.5 : 4.5;
-          desiredPeakHeight = 1.72;
+          horizSpeed = 15.0 * power;
+          targetZ = isPlayer ? -4.8 : 4.8;
+          desiredPeakHeight = 2.1;
         }
         this.trailMat.color.setHex(0xf43f5e); // Scarlet trail
         break;
 
       case 'drop':
         // Soft tumbling net drop right into the short service court
-        horizSpeed = 9.2 * power;
-        targetZ = isPlayer ? -1.6 : 1.6;
-        desiredPeakHeight = 1.78; // Gentle arc above tape
+        horizSpeed = 7.5 * power;
+        targetZ = isPlayer ? -1.8 : 1.8;
+        desiredPeakHeight = 2.2; // Gentle arc above tape
         this.trailMat.color.setHex(0x00e676);
         break;
 
       case 'clear':
         // High defensive clearing arc deep to the rear boundary
-        horizSpeed = 15.5 * power;
-        targetZ = isPlayer ? -6.1 : 6.1;
-        desiredPeakHeight = 4.8; // High altitude peak
+        horizSpeed = 13.0 * power;
+        targetZ = isPlayer ? -6.0 : 6.0;
+        desiredPeakHeight = 5.5; // High altitude peak
         this.trailMat.color.setHex(0x38bdf8);
         break;
 
       case 'drive':
       default:
         // Flat bullet drive skimming over tape
-        horizSpeed = 18.0 * power;
-        targetZ = isPlayer ? -4.6 : 4.6;
-        desiredPeakHeight = 1.72;
+        horizSpeed = 15.0 * power;
+        targetZ = isPlayer ? -4.8 : 4.8;
+        desiredPeakHeight = 2.1;
         this.trailMat.color.setHex(0xf59e0b);
         break;
     }
@@ -188,22 +188,25 @@ class Shuttlecock {
 
     // Time to reach the net
     const vz = speedZ * zSign;
-    const tNet = dzNet / speedZ;
+    const tNet = dzNet / Math.max(0.05, speedZ); // Prevent division by near-zero when very close to net
 
-    // Minimum Vy required so that height at net is at least 1.65m
-    const minHeightAtNet = 1.65;
-    const minVy = (minHeightAtNet - y0 - 0.5 * this.gravity * (tNet * tNet)) / tNet;
+    // Minimum Vy required so that height at net is at least 1.92m (generous buffer above 1.55m net)
+    // Note: solver assumes constant speedZ; with drag=0.018 this approximation is accurate enough.
+    const minHeightAtNet = 1.92;
+    const minVy = (minHeightAtNet - y0 - 0.5 * this.gravity * (tNet * tNet)) / Math.max(0.05, tNet);
 
     // Desired Vy based on shot type
     let targetVy = minVy;
     if (type === 'clear') {
-      targetVy = Math.max(minVy + 2.5, 9.2);
+      targetVy = Math.max(minVy + 3.5, 10.5);   // High lob arc
     } else if (type === 'drop') {
-      targetVy = Math.max(minVy + 0.3, 2.4);
+      targetVy = Math.max(minVy + 0.6, 3.2);    // Soft net drop
     } else if (type === 'smash') {
-      targetVy = Math.max(minVy + 0.1, (peakHeight - y0) / tNet - 0.5 * this.gravity * tNet);
+      targetVy = Math.max(minVy + 0.4, (peakHeight - y0) / Math.max(0.05, tNet) - 0.5 * this.gravity * tNet);
+    } else if (type === 'serve') {
+      targetVy = Math.max(minVy + 1.0, 5.0);    // Reliable arcing serve
     } else {
-      targetVy = Math.max(minVy + 0.2, 1.8);
+      targetVy = Math.max(minVy + 0.5, 2.5);    // Flat drive
     }
 
     // Directional X speed
@@ -212,6 +215,7 @@ class Shuttlecock {
     const vx = dx / tTotal;
 
     this.velocity.set(vx, targetVy, vz);
+    console.log('[SHUTTLE HIT TRAJECTORY]', { hitter, type, startPos: {x: this.position.x.toFixed(2), y: this.position.y.toFixed(2), z: this.position.z.toFixed(2)}, velocity: {x: vx.toFixed(2), y: targetVy.toFixed(2), z: vz.toFixed(2)}, targetX: targetX.toFixed(2), targetZ: targetZ.toFixed(2), speedZ, peakHeight });
   }
 
   update(dt) {

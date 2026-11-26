@@ -67,16 +67,17 @@ class BadmintonAI {
       // Clamp target within singles boundary
       const targetX = Math.max(-2.3, Math.min(2.3, predictedX));
       const targetY = Math.max(1.0, Math.min(2.8, predictedY));
-      const targetZ = Math.max(-6.2, Math.min(-2.2, sPos.z));
+      const targetZ = Math.max(-6.2, Math.min(-0.3, sPos.z));
 
       const interceptTarget = new THREE.Vector3(targetX, targetY, targetZ);
       this.racket.targetPos.lerp(interceptTarget, dt * this.moveSpeed);
 
       // Hit zone check: distance between AI racket and shuttlecock
       const dist = this.racket.position.distanceTo(sPos);
-      const inStrikeZone = (sPos.z <= -1.8 && sPos.z >= -6.4);
+      const inStrikeZone = (sPos.z <= -0.3 && sPos.z >= -6.4);
 
       if (dist < this.reachRadius && inStrikeZone && !this.racket.isSwinging && this.hitCooldown <= 0 && this.shuttle.lastHitter === 'player') {
+        console.log('[AI HIT]', { sPos: {x: sPos.x.toFixed(2), y: sPos.y.toFixed(2), z: sPos.z.toFixed(2)}, dist: dist.toFixed(2), reachRadius: this.reachRadius, inStrikeZone, hitCooldown: this.hitCooldown.toFixed(2), lastHitter: this.shuttle.lastHitter });
         this.executeTacticalShot();
       }
     } else {
@@ -97,7 +98,7 @@ class BadmintonAI {
       shotType = 'smash';
     } 
     // 2. Net Tumbler -> Delicate Drop Shot
-    else if (sPos.z > -2.8 && Math.random() < this.dropTendency) {
+    else if (sPos.z > -1.0 && Math.random() < this.dropTendency) {
       shotType = 'drop';
     } 
     // 3. Flat baseline rally -> Fast Drive or High Deep Clear

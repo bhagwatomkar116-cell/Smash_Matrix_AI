@@ -248,7 +248,10 @@ class BadmintonEngine {
     const rPos = this.playerRacket.getSweetSpot();
     const dist = rPos.distanceTo(sPos);
 
-    const inStrikeRange = (dist < 1.45) && (sPos.z > 0.4);
+    // Extended strike zone: allow hitting closer to net (down to -0.3m, slightly past net for net kills)
+    const inStrikeRange = (dist < 1.45) && (sPos.z > -0.3);
+
+    console.log('[PLAYER HIT ATTEMPT]', { shotType, sPos: {x: sPos.x.toFixed(2), y: sPos.y.toFixed(2), z: sPos.z.toFixed(2) }, dist: dist.toFixed(2), inStrikeRange, lastHitter: this.shuttle.lastHitter });
 
     this.playerRacket.swing(shotType);
 
@@ -281,6 +284,8 @@ class BadmintonEngine {
       const prevY = this.shuttle.prevPosition ? this.shuttle.prevPosition.y : sPos.y;
       const yAtNet = prevY + frac * (sPos.y - prevY);
 
+      console.log('[NET CROSS CHECK]', { prevZ: prevZ.toFixed(3), currZ: currZ.toFixed(3), prevY: prevY.toFixed(3), currY: sPos.y.toFixed(3), yAtNet: yAtNet.toFixed(3), netTopY: this.court.netTopY, crossedNet, lastHitter: this.shuttle.lastHitter });
+
       if (yAtNet < this.court.netTopY) {
         if (window.BadmintonAudio) window.BadmintonAudio.playDrop();
         this.shuttle.velocity.z *= -0.2;
@@ -294,6 +299,7 @@ class BadmintonEngine {
 
     // Proximity Net Check (soft net clip — only fires when CCD did NOT already handle it)
     if (!crossedNet && Math.abs(sPos.z) < 0.10 && sPos.y < this.court.netTopY) {
+      console.log('[NET CLIP PROXIMITY]', { sPos: {x: sPos.x.toFixed(2), y: sPos.y.toFixed(2), z: sPos.z.toFixed(2)}, netTopY: this.court.netTopY, lastHitter: this.shuttle.lastHitter });
       if (window.BadmintonAudio) window.BadmintonAudio.playDrop();
       this.shuttle.velocity.z *= -0.2;
       this.shuttle.velocity.y *= 0.4;
@@ -305,6 +311,7 @@ class BadmintonEngine {
 
     // 2. Court Floor Landing Check
     if (sPos.y <= 0.05) {
+      console.log('[FLOOR LANDING]', { sPos: {x: sPos.x.toFixed(2), y: sPos.y.toFixed(2), z: sPos.z.toFixed(2)}, lastHitter: this.shuttle.lastHitter });
       sPos.y = 0.05;
       if (window.BadmintonAudio) window.BadmintonAudio.playFloorTap();
       this.evaluateLanding(sPos.x, sPos.z);

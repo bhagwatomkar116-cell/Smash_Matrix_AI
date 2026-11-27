@@ -209,11 +209,12 @@ class BadmintonEngine {
       this.shuttle.reset(-serveX, 1.2, -4.4);
       this.showShotCallout('VIKTOR AI SERVING...', 'clear');
 
+      const aiServeDelay = this.ai.getServeDelay ? this.ai.getServeDelay() : 1300;
       this.aiServeTimer = setTimeout(() => {
         if (this.state === 'serving' && this.currentServer === 'ai') {
           this.executeAIServe();
         }
-      }, 1300);
+      }, aiServeDelay);
     }
 
     this.updateScoreboardHUD();

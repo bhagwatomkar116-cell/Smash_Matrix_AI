@@ -21,22 +21,26 @@ class BadmintonAI {
   setDifficulty(level) {
     this.difficulty = level;
     if (level === 'rookie') {
-      this.moveSpeed = 5.0;
-      this.smashTendency = 0.25;
-      this.dropTendency = 0.25;
-      this.reachRadius = 1.1;
+      // Easy - Relaxed rally partner, forgiving and slow to react
+      this.moveSpeed = 3.5;
+      this.smashTendency = 0.10;
+      this.dropTendency = 0.30;
+      this.reachRadius = 0.9;
+      this.baseHitCooldown = 0.45; // Slower reaction time
     } else if (level === 'legend') {
-      // BWF World Champion Viktor Axelsen
+      // Hard - BWF World Champion Viktor Axelsen
       this.moveSpeed = 9.5;
       this.smashTendency = 0.85;
       this.dropTendency = 0.45;
       this.reachRadius = 1.4;
+      this.baseHitCooldown = 0.15; // Lightning fast reactions
     } else {
-      // Pro Contender
-      this.moveSpeed = 7.5;
-      this.smashTendency = 0.60;
+      // Medium - Pro Contender (Balanced BWF)
+      this.moveSpeed = 6.5;
+      this.smashTendency = 0.50;
       this.dropTendency = 0.35;
-      this.reachRadius = 1.25;
+      this.reachRadius = 1.15;
+      this.baseHitCooldown = 0.28; // Standard reaction
     }
   }
 
@@ -88,7 +92,7 @@ class BadmintonAI {
   }
 
   executeTacticalShot() {
-    this.hitCooldown = 0.4;
+    this.hitCooldown = this.baseHitCooldown || 0.28;
     const sPos = this.shuttle.position;
 
     let shotType = 'clear';
@@ -120,5 +124,11 @@ class BadmintonAI {
     if (window.BadmintonStats) {
       window.BadmintonStats.recordShot('ai', shotType, this.shuttle.currentSpeedKmh);
     }
+  }
+
+  getServeDelay() {
+    if (this.difficulty === 'rookie') return 1800; // Easy: slower to serve
+    if (this.difficulty === 'legend') return 900; // Hard: quicker serve
+    return 1300; // Medium: standard
   }
 }

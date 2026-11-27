@@ -223,7 +223,9 @@ class BadmintonEngine {
   executePlayerServe() {
     this.state = 'playing';
     this.playerRacket.swing('clear');
-    const targetX = (Math.random() - 0.5) * 2.8;
+    // Serve conservatively inside singles court (±2.59m width)
+    const singlesHalfWidth = 2.59;
+    const targetX = (Math.random() - 0.5) * singlesHalfWidth * 0.8; // ±1.04m, well inside
     this.shuttle.serve('player', targetX, -5.2);
     this.rallyShots++;
 
@@ -235,7 +237,9 @@ class BadmintonEngine {
   executeAIServe() {
     this.state = 'playing';
     this.aiRacket.swing('clear');
-    const targetX = (Math.random() - 0.5) * 2.8;
+    // Serve conservatively inside singles court (±2.59m width)
+    const singlesHalfWidth = 2.59;
+    const targetX = (Math.random() - 0.5) * singlesHalfWidth * 0.8; // ±1.04m, well inside
     this.shuttle.serve('ai', targetX, 5.2);
     this.rallyShots++;
 

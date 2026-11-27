@@ -100,21 +100,46 @@ class BadmintonAI {
     // 1. High Floater -> Attacking SMASH!
     if (sPos.y >= 2.1 && Math.random() < this.smashTendency) {
       shotType = 'smash';
-    } 
+    }
     // 2. Net Tumbler -> Delicate Drop Shot
     else if (sPos.z > -1.0 && Math.random() < this.dropTendency) {
       shotType = 'drop';
-    } 
+    }
     // 3. Flat baseline rally -> Fast Drive or High Deep Clear
     else {
       shotType = (Math.random() < 0.45) ? 'drive' : 'clear';
     }
 
-    // Strategic Target Placement on Player's Court (Z = 1.0 to 6.5)
-    // Aim cross-court or down the line to challenge player's reach
+    // Strategic Target Placement on Player's Court
+    // Aim conservatively IN the court - drag reduces distance, so don't aim near lines
+    const singlesHalfWidth = 2.59;
+    const baseline = 6.7;
+
+    // Difficulty affects how aggressive the targeting is
+    let aggression = 0.6; // Medium default: 60% toward lines
+    if (this.difficulty === 'rookie') aggression = 0.35; // Easy: aim center
+    if (this.difficulty === 'legend') aggression = 0.8; // Hard: aim corners
+
+    // Cross-court or down-the-line based on AI position
     const crossCourtDirection = (this.racket.position.x > 0) ? -1 : 1;
-    const targetX = crossCourtDirection * (1.2 + Math.random() * 1.1);
-    const target = new THREE.Vector3(targetX, 0, 4.5);
+
+    // X target: conservative range based on difficulty
+    const maxSafeX = singlesHalfWidth * 0.8; // 2.07m - well inside singles sideline
+    const targetX = crossCourtDirection * (maxSafeX * (0.3 + aggression * 0.7) * (0.6 + Math.random() * 0.8));
+
+    // Z target: vary by shot type, but keep safely inside baseline
+    let targetZ;
+    if (shotType === 'drop') {
+      targetZ = 2.0 + Math.random() * 1.5; // Short service area: 2.0-3.5m
+    } else if (shotType === 'smash') {
+      targetZ = 3.5 + Math.random() * 2.0; // Mid-court to deep: 3.5-5.5m
+    } else if (shotType === 'drive') {
+      targetZ = 4.0 + Math.random() * 2.0; // Flat drive deep: 4.0-6.0m
+    } else { // clear
+      targetZ = 5.0 + Math.random() * 1.2; // High clear deep: 5.0-6.2m (inside baseline)
+    }
+
+    const target = new THREE.Vector3(targetX, 0, targetZ);
 
     // AI Swing Animation & Physics Strike
     this.racket.swing(shotType);
